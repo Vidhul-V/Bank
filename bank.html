@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecureBank - Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #f0f4f8, #dbe9f4);
+      padding: 40px 20px;
+    }
+
+    .card {
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      animation: fadeIn 0.6s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .form-floating > input {
+      border-radius: 8px;
+    }
+
+    .output {
+      background: #eaf2f8;
+      border-radius: 8px;
+      padding: 10px;
+      min-height: 40px;
+      font-weight: 500;
+      color: #2c3e50;
+    }
+
+    button {
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #2980b9 !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2 class="text-center text-primary mb-5">Welcome to SecureBank</h2>
+    <div class="row g-4 justify-content-center">
+
+      <div class="col-md-5">
+        <div class="card p-4 bg-white">
+          <h4 class="text-center text-success mb-3">Deposit</h4>
+          <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="depAcc" placeholder="Account Number" />
+            <label for="depAcc">Account Number</label>
+          </div>
+          <div class="form-floating mb-3">
+            <input type="number" class="form-control" id="depAmt" placeholder="Amount" />
+            <label for="depAmt">Amount</label>
+          </div>
+          <button class="btn btn-primary w-100 mb-2" onclick="deposit()">Deposit</button>
+          <div class="output" id="depOutput"></div>
+        </div>
+      </div>
+
+      <div class="col-md-5">
+        <div class="card p-4 bg-white">
+          <h4 class="text-center text-danger mb-3">Withdrawal</h4>
+          <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="withAcc" placeholder="Account Number" />
+            <label for="withAcc">Account Number</label>
+          </div>
+          <div class="form-floating mb-3">
+            <input type="number" class="form-control" id="withAmt" placeholder="Amount" />
+            <label for="withAmt">Amount</label>
+          </div>
+          <button class="btn btn-primary w-100 mb-2" onclick="withdraw()">Withdraw</button>
+          <div class="output" id="withOutput"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    class Bank {
+      static createAccount(accno, holder, balance) {
+        if (localStorage.getItem(accno)) {
+          return { success: false, msg: "Account already exists." };
+        }
+        localStorage.setItem(accno, JSON.stringify({
+          account: accno,
+          holder: holder,
+          balance: Number(balance) || 0
+        }));
+        return { success: true, msg: "Account created successfully." };
+      }
+
+      static deposit(accno, amount) {
+        amount = Number(amount);
+        let user = JSON.parse(localStorage.getItem(accno));
+        if (!user) return { success: false, msg: "Account does not exist." };
+
+        user.balance = (Number(user.balance) || 0) + amount;
+        localStorage.setItem(accno, JSON.stringify(user));
+        return { success: true, balance: user.balance, msg: `${amount} deposited.` };
+      }
+
+      static withdraw(accno, amount) {
+        amount = Number(amount);
+        let user = JSON.parse(localStorage.getItem(accno));
+        if (!user) return { success: false, msg: "Account does not exist." };
+
+        if (amount > (Number(user.balance) || 0)) return { success: false, msg: "Insufficient balance." };
+
+        user.balance = (Number(user.balance) || 0) - amount;
+        localStorage.setItem(accno, JSON.stringify(user));
+        return { success: true, balance: user.balance, msg: `${amount} withdrawn.` };
+      }
+
+      static getBalance(accno) {
+        let user = JSON.parse(localStorage.getItem(accno));
+        return user ? Number(user.balance) : null;
+      }
+    }
+
+    if (!localStorage.getItem("1001")) {
+      Bank.createAccount("1001", "Vidhul", 5000);
+    }
+
+    function deposit() {
+      const acc = document.getElementById("depAcc").value.trim();
+      const amt = parseFloat(document.getElementById("depAmt").value);
+      const out = document.getElementById("depOutput");
+
+      if (!acc || isNaN(amt) || amt <= 0) {
+        out.innerText = "Enter a valid account number and amount.";
+        return;
+      }
+
+      const res = Bank.deposit(acc, amt);
+      if (res.success) {
+        out.innerText = `${res.msg} Balance: ₹${res.balance.toFixed(2)}`;
+        document.getElementById("depAcc").value = "";
+        document.getElementById("depAmt").value = "";
+      } else {
+        out.innerText = res.msg;
+      }
+    }
+
+    function withdraw() {
+      const acc = document.getElementById("withAcc").value.trim();
+      const amt = parseFloat(document.getElementById("withAmt").value);
+      const out = document.getElementById("withOutput");
+
+      if (!acc || isNaN(amt) || amt <= 0) {
+        out.innerText = "Enter a valid account number and amount.";
+        return;
+      }
+
+      const res = Bank.withdraw(acc, amt);
+      if (res.success) {
+        out.innerText = `${res.msg} Balance: ₹${res.balance.toFixed(2)}`;
+        document.getElementById("withAcc").value = "";
+        document.getElementById("withAmt").value = "";
+      } else {
+        out.innerText = res.msg;
+      }
+    }
+  </script>
+
+</body>
+</html>
+
